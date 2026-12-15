@@ -1,9 +1,13 @@
-*! _irw_dataset 0.1.0  26oct2026  Item Response Warehouse
+*! _irw_dataset 0.2.0  15dec2026  Item Response Warehouse
 *! Resolve a table name to the Redivis dataset that holds it.
 *!
 *! For core tables this is a lookup, not a guess: irw_meta.metadata carries a
 *! "dataset" column naming the exact shard. Probing is the fallback, for a table
 *! published since the cached catalogue was built.
+*!
+*! Under irw_use_version only the datasets that IRW version contained are
+*! candidates, and the catalogue consulted is the pinned one, so a table
+*! published later is not found.
 program define _irw_dataset, rclass
 	version 15.0
 	syntax anything(name=tbl id="table name") [, SOurce(string) QUIETly ]
@@ -30,6 +34,11 @@ program define _irw_dataset, rclass
 				if _rc == 0 & _N > 0 local found = dataset[1]
 			}
 		restore
+		if "$IRW_PIN_VERSION" != "" & "`found'" != "" {
+			local dsl "$IRW_PIN_DS"
+			local p : list posof "`found'" in dsl
+			if `p' == 0 local found ""
+		}
 		if "`found'" == "" {
 			_irw_shards
 			local cands "`r(shards)'"
@@ -38,6 +47,11 @@ program define _irw_dataset, rclass
 	else {
 		di as err "unknown source `source'; see {help irw_fetch##source:sources}"
 		exit 198
+	}
+
+	if "$IRW_PIN_VERSION" != "" {
+		local dsl "$IRW_PIN_DS"
+		local cands : list cands & dsl
 	}
 
 	if "`found'" == "" {
@@ -54,6 +68,12 @@ program define _irw_dataset, rclass
 		return local dataset ""
 		return scalar found = 0
 		if "`quietly'" != "" exit
+		if "$IRW_PIN_VERSION" != "" {
+			di as err `"no table named "`tbl'" in the `source' source at IRW version $IRW_PIN_VERSION"'
+			di as err "{p 4 4 2}This session is pinned with {bf:irw_use_version}; the table" ///
+				" may have been published later. {bf:irw_reset_version} lifts the pin.{p_end}"
+			exit 601
+		}
 		di as err `"no table named "`tbl'" in the `source' source"'
 		di as err `"{p 4 4 2}Check the spelling against {bf:irw_search, name(`tbl')}.{p_end}"'
 		exit 601

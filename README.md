@@ -9,9 +9,10 @@ This is the third IRW client, alongside the
 
 **Status: new, and tested on two Stata versions by one outside tester.** The documented
 example runs end to end on Stata 16.0 and StataNow 19.5 — fetch, reshape, a converged
-2PL — and `tests/unit.do` passes all 29 of its checks on both. Four bugs were found and
-fixed in the course of that. **Stata 15 is unconfirmed, and so is every platform other
-than macOS**; see [Testing](#testing) and
+2PL — and `tests/unit.do` passed all 29 of its checks then on both. Four bugs were
+found and fixed in the course of that. `irw_use_version` came later and has not yet
+been run in Stata. **Stata 15 is unconfirmed, and so is every platform other than
+macOS**; see [Testing](#testing) and
 [issue #2](https://github.com/itemresponsewarehouse/Stata-pkg/issues/2).
 
 ## Install
@@ -32,6 +33,7 @@ support 15 than declare 16 the floor.
 ## Use
 
 ```stata
+irw_use_version                            // pin the newest IRW version; note the number
 irw_search, variable(rt) nitems(20 60)     // find something
 irw_describe 4thgrade_math_sirt            // look before you download
 irw_fetch 4thgrade_math_sirt, clear        // long format: id, item, resp
@@ -53,6 +55,30 @@ irw_cite 4thgrade_math_sirt                // credit the source
 | `irw_wide` / `irw_long` | the reshape bridge, both directions |
 | `irw_cite` / `irw_tags` | citation, licence, provenance, annotations |
 | `irw_cache` | inspect or empty the local cache |
+| `irw_use_version` / `irw_reset_version` | read the whole warehouse as one IRW version held it |
+
+## Reproducing a cited IRW version
+
+The warehouse is corrected and extended continually, so a paper should cite the IRW
+version number its data came from. To read exactly that data, pin it at the top of
+the do-file, as in R and Python:
+
+```stata
+irw_use_version 829                        // Stata
+```
+```r
+irw_use_version(829)                       # R
+```
+```python
+irw.use_version(829)                       # Python
+```
+
+The pin covers every command until `irw_reset_version` or the end of the session:
+only datasets that version contained are searched, each at its own release, and
+`irw_cite` reports the version. `irw_use_version` with no number pins the newest and
+prints its number, which is the one to record. The record behind it is the
+[version manifest](https://github.com/ben-domingue/irw/blob/main/metadata/version_manifest.tsv)
+in the irw repository.
 
 ## How it works, and what that costs
 
@@ -122,8 +148,8 @@ downloads about 2 MB:
 do tests/smoke.do
 ```
 
-Both need someone with a Stata licence. `unit.do` has been run at the current commit on
-16.0 and 19.5; `smoke.do` was last run on both at `2493bac`, before the Stata 15 guard
+Both need someone with a Stata licence. `unit.do` was run on 16.0 and 19.5 at `c957efa`,
+before its version-pinning section (7) was added; `smoke.do` was last run on both at `2493bac`, before the Stata 15 guard
 landed. Neither has been run on Stata 15 or off macOS.
 
 Note that `net install` ships only the `.ado` and `.sthlp` files, not the tests. To run

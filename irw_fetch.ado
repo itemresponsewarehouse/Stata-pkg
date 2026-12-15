@@ -1,4 +1,4 @@
-*! irw_fetch 0.1.1  28oct2026  Item Response Warehouse
+*! irw_fetch 0.2.0  15dec2026  Item Response Warehouse
 *! Download one IRW table into memory, in the warehouse's long format.
 program define irw_fetch
 	version 15.0
@@ -22,6 +22,10 @@ program define irw_fetch
 	_irw_dataset `tbl', source(`source')
 	local ds "`r(dataset)'"
 
+	* Under irw_use_version: the dataset's pinned tag, else empty.
+	_irw_dsref, dataset("`ds'")
+	local ptag "`r(tag)'"
+
 	_irw_tableinfo, dataset("`ds'") table("`tbl'")
 	if r(found) == 0 {
 		di as err `"the catalogue puts "`tbl'" in datapages.`ds', but Redivis does not have it there"'
@@ -36,7 +40,11 @@ program define irw_fetch
 	_irw_cachedir, subdir(tables)
 	local cdir `"`r(dir)'"'
 	local sep  "`r(sep)'"
+	* The tag is part of the name under a pin: the Redivis hash has been seen
+	* unchanged across a real replacement of a table, so it cannot be trusted to
+	* tell two versions apart on its own.
 	local cfile `"`cdir'`sep'`ds'__`tbl'__`hash'.dta"'
+	if "`ptag'" != "" local cfile `"`cdir'`sep'`ds'__`ptag'__`tbl'__`hash'.dta"'
 
 	local fromcache = 0
 	if "`nocache'" == "" & "`force'" == "" & !`bounded' {
@@ -70,11 +78,15 @@ program define irw_fetch
 		char _dta[irw_qref]    "`qref'"
 		char _dta[irw_url]     `"`url'"'
 		char _dta[irw_fetched] "`c(current_date)'"
+		char _dta[irw_dataset_version] "`ptag'"
 
 		if "`nocache'" == "" & !`bounded' {
 			capture quietly save `"`cfile'"', replace
 		}
 	}
+	* Set after the cache, not saved in it: one cached copy of a dataset tag
+	* serves every IRW version that contains that tag.
+	char _dta[irw_version] "$IRW_PIN_VERSION"
 
 	di as txt ""
 	di as txt "{bf:`tbl'}" _col(32) as txt "datapages.`ds'"
@@ -93,6 +105,9 @@ program define irw_fetch
 			di as txt "`lab'" _col(32) as res %12.0fc r(N)
 			drop `t'
 		}
+	}
+	if "`ptag'" != "" {
+		di as txt "IRW version" _col(32) as res %12s "$IRW_PIN_VERSION"
 	}
 	di as txt "source" _col(32) as res cond(`fromcache', "local cache", "redivis.com")
 	di as txt ""

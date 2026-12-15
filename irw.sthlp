@@ -45,6 +45,7 @@ it takes. The one limit is Redivis's refusal to serve an unauthenticated result 
 {synopt:{helpb irw_fetch}}download a table into memory, long format{p_end}
 {synopt:{helpb irw_itemtext}}the item wording published with a table{p_end}
 {synopt:{helpb irw_cache}}inspect or empty the local cache{p_end}
+{synopt:{helpb irw_use_version}}read the whole warehouse as one IRW version held it{p_end}
 {synoptline}
 
 {synopthdr:getting it into shape}
@@ -65,6 +66,7 @@ it takes. The one limit is Redivis's refusal to serve an unauthenticated result 
 
 {pstd}A whole session, start to finish:{p_end}
 
+{phang2}{cmd:. irw_use_version}{p_end}
 {phang2}{cmd:. irw_search, variable(rt) nitems(20 60)}{p_end}
 {phang2}{cmd:. irw_describe 4thgrade_math_sirt}{p_end}
 {phang2}{cmd:. irw_fetch 4thgrade_math_sirt, clear}{p_end}
@@ -77,6 +79,11 @@ it takes. The one limit is Redivis's refusal to serve an unauthenticated result 
 command wants wide, so this is the bridge. It keeps item names as variable labels,
 because Stata's 32-character variable names cannot hold them, and writes the full
 crosswalk to the file you name in {opt key()}.
+
+{pstd}
+{cmd:irw_use_version} pins the session to one IRW version and prints its number;
+cite that number and anyone can reload the same data, here or in R or Python. Give
+it the number ({cmd:irw_use_version 829}) to reproduce earlier work.
 
 
 {marker anon}{...}
