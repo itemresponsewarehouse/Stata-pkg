@@ -1,4 +1,4 @@
-*! _irw_get 0.1.0  26oct2026  Item Response Warehouse
+*! _irw_get 0.2.0  15dec2026  Item Response Warehouse
 *! Download one Redivis table as CSV to a local file.
 *!
 *! Anonymous by default. Redivis refuses an unauthenticated result over 100MB, so
@@ -11,6 +11,10 @@ program define _irw_get, rclass
 
 	local cap = 100 * 1024 * 1024
 
+	* Under irw_use_version this is dataset:tag; otherwise the latest release.
+	_irw_dsref, dataset("`dataset'")
+	local ref "`r(ref)'"
+
 	if "`nosizecheck'" == "" {
 		if `knownbytes' >= 0 & !missing(`knownbytes') {
 			local nbytes = `knownbytes'
@@ -18,7 +22,7 @@ program define _irw_get, rclass
 		else {
 			_irw_tableinfo, dataset("`dataset'") table("`table'")
 			if r(found) == 0 {
-				di as err `"table "`table'" not found in datapages.`dataset'"'
+				di as err `"table "`table'" not found in datapages.`ref'"'
 				exit 601
 			}
 			local nbytes = r(numbytes)
@@ -38,7 +42,7 @@ program define _irw_get, rclass
 		}
 	}
 
-	local url "https://redivis.com/api/v1/tables/datapages.`dataset'.`table'/rows?format=csv"
+	local url "https://redivis.com/api/v1/tables/datapages.`ref'.`table'/rows?format=csv"
 	if `"`vars'"' != "" {
 		local vars = trim(itrim(`"`vars'"'))
 		local vars : subinstr local vars " " ",", all
@@ -87,7 +91,7 @@ program define _irw_get, rclass
 	else {
 		capture quietly copy `"`url'"' `"`file'"', replace
 		if _rc {
-			di as err "could not download `table' from datapages.`dataset'"
+			di as err "could not download `table' from datapages.`ref'"
 			di as err `"{p 4 4 2}URL: `url'{p_end}"'
 			exit _rc
 		}

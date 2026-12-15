@@ -1,4 +1,4 @@
-*! irw_itemtext 0.1.1  28oct2026  Item Response Warehouse
+*! irw_itemtext 0.2.0  15dec2026  Item Response Warehouse
 *! Load the item wording that ships with one IRW table.
 program define irw_itemtext
 	version 15.0
@@ -33,6 +33,7 @@ program define irw_itemtext
 
 	char _dta[irw_table] "`tbl'"
 	char _dta[irw_dataset] "`ds'"
+	char _dta[irw_version] "$IRW_PIN_VERSION"
 
 	di as txt ""
 	di as txt "{bf:`tbl'} item text: " as res %9.0fc _N as txt " rows from datapages.`ds'"

@@ -7,7 +7,7 @@ d endpoint -- no Redivis account and no SDK -- and bridges the long format
 d to the wide one that irt and gsem expect.
 d
 d Requires: Stata 15
-d Distribution-Date: 20261028
+d Distribution-Date: 20261215
 d
 d Author: Item Response Warehouse, Stanford University
 d Support: https://github.com/itemresponsewarehouse/Stata-pkg/issues
@@ -17,6 +17,7 @@ f _irw_cachedir.ado
 f irw_cite.ado
 f _irw_clean.ado
 f _irw_dataset.ado
+f _irw_dsref.ado
 f irw_describe.ado
 f irw_fetch.ado
 f _irw_get.ado
@@ -27,11 +28,14 @@ f irw_long.ado
 f _irw_meta.ado
 f irw_metadata.ado
 f _irw_metatable.ado
+f _irw_pin_select.ado
+f irw_reset_version.ado
 f irw_search.ado
 f _irw_shards.ado
 f _irw_tableinfo.ado
 f _irw_tagkeep.ado
 f irw_tags.ado
+f irw_use_version.ado
 f irw_wide.ado
 f irw_cache.sthlp
 f irw_cite.sthlp
@@ -44,4 +48,6 @@ f irw_metadata.sthlp
 f irw_search.sthlp
 f irw.sthlp
 f irw_tags.sthlp
+f irw_use_version.sthlp
+f irw_reset_version.sthlp
 f irw_wide.sthlp

@@ -213,5 +213,62 @@ class TestMetaTables(unittest.TestCase):
         self.assertEqual(status, 200)
 
 
+class TestVersionPinning(unittest.TestCase):
+    """What irw_use_version relies on: the manifest, and tagged references.
+
+    Pinned at IRW version 829 (irw_meta v95.0, irw_conjoint v8.0,
+    irw_conjoint_2 v8.1), the version the conjoint data paper cites.
+    """
+
+    MANIFEST = ("https://raw.githubusercontent.com/ben-domingue/irw/main/"
+                "metadata/version_manifest.tsv")
+    PIN_TABLE = "joo_2026_descriptive_rep"
+    PIN_ROWS = 12516
+    PIN_COLS = 27
+
+    def test_manifest_columns_and_version_829(self):
+        status, body = get(self.MANIFEST)
+        self.assertEqual(status, 200)
+        rows = list(csv.reader(io.StringIO(body.decode("utf-8")), delimiter="\t"))
+        # _irw_pin_select checks these six by position and refuses otherwise.
+        self.assertEqual(rows[0][:6], ["irw_version", "irw_released_at", "dataset",
+                                       "redivis_tag", "redivis_released_at", "precision"])
+        pins = {r[2]: r[3] for r in rows[1:] if r[0] == "829"}
+        self.assertEqual(pins["irw_meta"], "v95.0")
+        self.assertEqual(pins["irw_conjoint"], "v8.0")
+        self.assertEqual(pins["irw_conjoint_2"], "v8.1")
+        for tag in pins.values():
+            self.assertRegex(tag, r"^v[0-9]+[._][0-9]+$", "the tag form _irw_pin_select accepts")
+
+    def test_tagged_properties_are_public(self):
+        status, body = get(table_url("irw_conjoint:v8_0", self.PIN_TABLE))
+        self.assertEqual(status, 200)
+        info = json.loads(body)
+        self.assertEqual(info["numRows"], self.PIN_ROWS)
+        self.assertIn("v8_0", info["qualifiedReference"])
+
+    def test_tagged_rows_are_public(self):
+        status, body = get(table_url("irw_conjoint:v8_0", self.PIN_TABLE, "/rows?format=csv"))
+        self.assertEqual(status, 200)
+        rows = list(csv.reader(io.StringIO(body.decode("utf-8"))))
+        self.assertEqual(len(rows) - 1, self.PIN_ROWS)
+        self.assertEqual(len(rows[0]), self.PIN_COLS)
+
+    def test_tagged_catalogue_is_public(self):
+        url = f"{API}/tables/{ORG}.irw_meta:v95_0.conj_metadata/rows?format=csv&maxResults=1"
+        status, _ = get(url)
+        self.assertEqual(status, 200)
+
+    def test_table_absent_at_a_tag_404s(self):
+        # Under the pin, _irw_dataset probes irw_conjoint_2 first; at v8.1 it
+        # does not hold this table, and the 404 is what moves it on.
+        status, _ = get(table_url("irw_conjoint_2:v8_1", self.PIN_TABLE))
+        self.assertEqual(status, 404)
+
+    def test_unknown_tag_404s(self):
+        status, _ = get(table_url("irw_meta:v1_0", "metadata"))
+        self.assertEqual(status, 404)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

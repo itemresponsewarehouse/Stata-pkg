@@ -1,10 +1,15 @@
-*! irw_cite 0.1.0  26oct2026  Item Response Warehouse
+*! irw_cite 0.2.0  15dec2026  Item Response Warehouse
 *! Citation, licence and source for one IRW table.
 program define irw_cite, rclass
 	version 15.0
 	syntax [anything(name=tbl id="table name")] [, BIBfile(string) SOurce(string) replace Force ]
 
 	if "`source'" == "" local source "core"
+
+	* The IRW version to cite. Citing the data in memory (no argument): the
+	* version it was fetched under, whatever the session is pinned to now.
+	* Citing a named table: the session's pin.
+	local irwver "$IRW_PIN_VERSION"
 
 	* With no argument, cite whatever irw_fetch last put in memory.
 	if `"`tbl'"' == "" {
@@ -15,6 +20,7 @@ program define irw_cite, rclass
 		}
 		local src : char _dta[irw_source]
 		if "`src'" != "" local source "`src'"
+		local irwver : char _dta[irw_version]
 	}
 
 	local bibtbl = "biblio"
@@ -75,9 +81,18 @@ program define irw_cite, rclass
 	if `"`derived_license'"'     != "" di as txt "as derived" _col(12) as res `"`derived_license'"'
 	if `"`custom_license_terms'"' != "" di as txt "{p 0 12 2}terms" _col(12) as res `"`custom_license_terms'"' "{p_end}"
 	if `"`source_via'"'          != "" di as txt "via"        _col(12) as res `"`source_via'"'
+	if "`irwver'" != "" di as txt "IRW"        _col(12) as res "version `irwver'"
 	di as txt ""
 	di as txt "{p}Cite the warehouse too: Domingue et al. (2025), {it:Behavior Research Methods} 57(10):276," ///
 		" doi:10.3758/s13428-025-02796-y.{p_end}"
+	if "`irwver'" != "" {
+		di as txt "{p}Give the IRW version too, so the data can be reloaded exactly:" ///
+			" IRW version `irwver' ({bf:irw_use_version `irwver'}).{p_end}"
+	}
+	else {
+		di as txt "{p}To make the data citable exactly, pin a release first with" ///
+			" {bf:irw_use_version} and cite the IRW version number it reports.{p_end}"
+	}
 
 	if `"`bibfile'"' != "" {
 		if "`wrotebib'" == "1" di as txt "BibTeX written to " as res `"`bibfile'"'
@@ -90,4 +105,5 @@ program define irw_cite, rclass
 	return local reference `"`reference_x'"'
 	return local license   `"`derived_license'"'
 	return local doi       `"`doi__for_paper_'"'
+	return local irw_version "`irwver'"
 end

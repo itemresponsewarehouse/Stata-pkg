@@ -251,6 +251,115 @@ else {
 }
 
 *----------------------------------------------------------------------
+* 7. Version pinning (irw_use_version). The manifest is written here
+*    rather than shipped, since it holds no backticks; the selection and
+*    the URL references are checked without touching the network.
+*----------------------------------------------------------------------
+di as txt _n "7. version pinning"
+
+irw_reset_version
+tempfile mf
+file open `fh' using "`mf'", write text replace
+file write `fh' "irw_version" _tab "irw_released_at" _tab "dataset" _tab "redivis_tag" _tab "redivis_released_at" _tab "precision" _tab "redivis_released_before" _n
+file write `fh' "1" _tab "2024-01-01T00:00:00Z" _tab "item_response_warehouse" _tab "v1.0" _tab "2024-01-01T00:00:00Z" _tab "bracketed" _tab "2024-01-20T00:00:00Z" _n
+file write `fh' "1" _tab "2024-01-01T00:00:00Z" _tab "irw_meta" _tab "v1.0" _tab "2024-01-01T00:00:00Z" _tab "bracketed" _tab "2024-01-20T00:00:00Z" _n
+file write `fh' "2" _tab "2024-02-01T00:00:00Z" _tab "item_response_warehouse" _tab "v1.1" _tab "2024-02-01T00:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "2" _tab "2024-02-01T00:00:00Z" _tab "item_response_warehouse_2" _tab "v1.0" _tab "2024-02-01T00:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "2" _tab "2024-02-01T00:00:00Z" _tab "irw_meta" _tab "v2.0" _tab "2024-02-01T00:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "2" _tab "2024-02-01T00:00:00Z" _tab "irw_conjoint" _tab "v3.4" _tab "2024-02-01T00:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "3" _tab "2024-03-01T12:00:00Z" _tab "item_response_warehouse" _tab "v1.1" _tab "2024-02-01T00:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "3" _tab "2024-03-01T12:00:00Z" _tab "item_response_warehouse_2" _tab "v1.1" _tab "2024-03-01T12:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "3" _tab "2024-03-01T12:00:00Z" _tab "item_response_warehouse_10" _tab "v1.0" _tab "2024-03-01T12:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "3" _tab "2024-03-01T12:00:00Z" _tab "irw_meta" _tab "v2.1" _tab "2024-03-01T12:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "3" _tab "2024-03-01T12:00:00Z" _tab "irw_conjoint" _tab "v3.4" _tab "2024-02-01T00:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "3" _tab "2024-03-01T12:00:00Z" _tab "irw_conjoint_2" _tab "v1.0" _tab "2024-03-01T12:00:00Z" _tab "exact" _tab "" _n
+file write `fh' "3" _tab "2024-03-01T12:00:00Z" _tab "irw_text" _tab "latest" _tab "2024-03-01T12:00:00Z" _tab "exact" _tab "" _n
+file close `fh'
+
+_irw_dsref, dataset(irw_meta)
+ck `=("`r(ref)'" == "irw_meta")' "unpinned, a dataset is named bare (its latest release)" "`r(ref)'"
+
+* Data in memory must survive selection, which works inside preserve.
+clear
+quietly set obs 3
+quietly gen byte keepme = 1
+
+_irw_pin_select using "`mf'", version(2)
+ck `=(r(version) == 2)' "version(2) selects IRW version 2" "`r(version)'"
+ck `=(r(ndatasets) == 4)' "version 2 pins its 4 datasets" "`r(ndatasets)'"
+ck `=(r(bracketed) == 0)' "version 2 has no approximate dates" "`r(bracketed)'"
+ck `=(r(asof) == 0)' "a version number is not an as-of selection" "`r(asof)'"
+ck `=("$IRW_PIN_VERSION" == "2")' "the pin is held in IRW_PIN_VERSION" "$IRW_PIN_VERSION"
+ck `=(_N == 3 & c(k) == 1)' "the data in memory is untouched" "N `=_N', k `=c(k)'"
+
+_irw_dsref, dataset(irw_meta)
+ck `=("`r(ref)'" == "irw_meta:v2_0")' "a pinned reference is dataset:tag with an underscore" "`r(ref)'"
+ck `=("`r(tag)'" == "v2_0")' "r(tag) is the Redivis form of the tag" "`r(tag)'"
+
+_irw_dsref, dataset(irw_conjoint)
+ck `=("`r(ref)'" == "irw_conjoint:v3_4")' "each dataset gets its own tag" "`r(ref)'"
+
+capture _irw_dsref, dataset(irw_conjoint_2)
+ck `=(_rc == 601)' "a dataset the version did not contain is refused" "rc `=_rc'"
+_irw_dsref, dataset(irw_conjoint_2) nofail
+ck `=(r(ok) == 0)' "nofail reports it as ok = 0 instead" "`r(ok)'"
+
+_irw_shards
+ck `=("`r(shards)'" == "item_response_warehouse_2 item_response_warehouse")' ///
+	"pinned shards come from the pin, newest first" "`r(shards)'"
+
+_irw_pin_select using "`mf'", version(3)
+_irw_shards
+ck `=("`r(shards)'" == "item_response_warehouse_10 item_response_warehouse_2 item_response_warehouse")' ///
+	"shard 10 sorts before shard 2" "`r(shards)'"
+_irw_shards, maxshards(5)
+ck `=(strpos("`r(shards)'", "item_response_warehouse_10") == 1)' ///
+	"a pinned shard above maxshards() is kept" "`r(shards)'"
+
+_irw_pin_select using "`mf'", version(1)
+ck `=(r(bracketed) == 2)' "approximate dates are counted" "`r(bracketed)'"
+
+_irw_pin_select using "`mf'"
+ck `=(r(version) == 3)' "no version means the newest" "`r(version)'"
+ck `=(r(unreadable) == 1)' "a tag in an unknown form is counted" "`r(unreadable)'"
+_irw_dsref, dataset(irw_text) nofail
+ck `=(r(ok) == 0)' "and that dataset is blocked, not read at its latest release" "`r(ok)'"
+
+_irw_pin_select using "`mf'", date(2024-02-15)
+ck `=(r(version) == 2 & r(asof) == 1)' "date() picks the version live then" "`r(version)'"
+_irw_pin_select using "`mf'", date(2024-03-01)
+ck `=(r(version) == 2)' "a bare date is the start of that day (UTC)" "`r(version)'"
+_irw_pin_select using "`mf'", date(2024-03-01 12:00:00)
+ck `=(r(version) == 3)' "a time on that day reaches the noon release" "`r(version)'"
+_irw_pin_select using "`mf'", date(2024-03-01T12:00:00Z)
+ck `=(r(version) == 3)' "the manifest's own timestamp form is accepted" "`r(version)'"
+
+capture _irw_pin_select using "`mf'", date(2023-12-01)
+ck `=(_rc == 198)' "a date before the first version is refused" "rc `=_rc'"
+capture _irw_pin_select using "`mf'", date(soon)
+ck `=(_rc == 198)' "an unreadable date is refused" "rc `=_rc'"
+capture _irw_pin_select using "`mf'", version(99)
+ck `=(_rc == 198)' "a version that does not exist is refused" "rc `=_rc'"
+capture _irw_pin_select using "`mf'", version(2.5)
+ck `=(_rc == 198)' "a version must be a whole number" "rc `=_rc'"
+capture _irw_pin_select using "`mf'", version(2) date(2024-02-15)
+ck `=(_rc == 198)' "a version and a date together are refused" "rc `=_rc'"
+
+tempfile badmf
+file open `fh' using "`badmf'", write text replace
+file write `fh' "version" _tab "released" _tab "dataset" _tab "tag" _n
+file write `fh' "1" _tab "2024-01-01T00:00:00Z" _tab "irw_meta" _tab "v1.0" _n
+file close `fh'
+capture _irw_pin_select using "`badmf'", version(1)
+ck `=(_rc == 459)' "a manifest with other columns is refused, not guessed at" "rc `=_rc'"
+
+irw_reset_version
+ck `=("$IRW_PIN_VERSION$IRW_PIN_DS$IRW_PIN_TAGS" == "")' "irw_reset_version clears the pin" "$IRW_PIN_VERSION"
+_irw_dsref, dataset(irw_meta)
+ck `=("`r(ref)'" == "irw_meta")' "and references are bare again" "`r(ref)'"
+clear
+
+*----------------------------------------------------------------------
 di as txt _n "{hline 66}"
 if ${UNIT_FAILS} == 0 di as result "UNIT CHECKS PASSED"
 else di as err "UNIT CHECKS: ${UNIT_FAILS} failure(s)"

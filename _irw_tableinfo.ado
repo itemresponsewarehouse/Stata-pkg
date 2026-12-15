@@ -1,12 +1,20 @@
-*! _irw_tableinfo 0.1.0  26oct2026  Item Response Warehouse
+*! _irw_tableinfo 0.2.0  15dec2026  Item Response Warehouse
 *! Read a Redivis table's properties without downloading any rows.
 *! Anonymous: the table metadata endpoint needs no credentials.
 program define _irw_tableinfo, rclass
 	version 15.0
 	syntax , Dataset(string) Table(string)
 
+	* A dataset the pinned IRW version did not contain has no such table.
+	_irw_dsref, dataset("`dataset'") nofail
+	if r(ok) == 0 {
+		return scalar found = 0
+		exit
+	}
+	local ref "`r(ref)'"
+
 	tempfile j
-	local url "https://redivis.com/api/v1/tables/datapages.`dataset'.`table'"
+	local url "https://redivis.com/api/v1/tables/datapages.`ref'.`table'"
 
 	capture quietly copy `"`url'"' `"`j'"', replace
 	if _rc {
