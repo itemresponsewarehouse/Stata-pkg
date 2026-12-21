@@ -127,7 +127,7 @@ both produce them legitimately. {cmd:irw_fetch} does not deduplicate.
 {phang2}{cmd:. irw_fetch previc_bohn2023, clear columns(id item resp)}{p_end}
 
 {pstd}A look at the columns of something large, without committing to the download:{p_end}
-{phang2}{cmd:. irw_describe pisa2018_read}{p_end}
+{phang2}{cmd:. irw_describe criticalperiod_syntax}{p_end}
 
 
 {title:Stored results}

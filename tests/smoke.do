@@ -164,9 +164,9 @@ else if r(N) == 0 {
 * 9. Error paths -- these are SUPPOSED to fail, cleanly
 *-----------------------------------------------------------------------
 di as txt _n "== 9a. over the 100MB cap (expect a clear refusal, not a crash)"
-capture noisily irw_fetch pisa2018_read, clear
+capture noisily irw_fetch criticalperiod_syntax, clear
 if _rc == 0 {
-	di as err "FAIL: pisa2018_read should not fetch anonymously"
+	di as err "FAIL: criticalperiod_syntax should not fetch anonymously"
 	local failures = `failures' + 1
 }
 else di as txt "  -> refused with rc = " _rc ", as intended"

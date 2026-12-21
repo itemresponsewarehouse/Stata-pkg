@@ -29,7 +29,7 @@ This is the cheap thing to run before {helpb irw_fetch} on anything you have not
 {title:Examples}
 
 {phang2}{cmd:. irw_describe 4thgrade_math_sirt}{p_end}
-{phang2}{cmd:. irw_describe pisa2018_read}{p_end}
+{phang2}{cmd:. irw_describe criticalperiod_syntax}{p_end}
 
 
 {title:Stored results}
