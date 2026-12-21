@@ -25,7 +25,7 @@ SMALL_SHARD = "item_response_warehouse"
 SMALL_ROWS = 19920
 
 # Comfortably over the 100MB anonymous cap.
-BIG = "pisa2018_read"
+BIG = "criticalperiod_syntax"
 BIG_SHARD = "item_response_warehouse"
 
 TIMEOUT = 120
